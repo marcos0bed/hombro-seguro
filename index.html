@@ -392,7 +392,7 @@ hr.rhr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
 <script>
 "use strict";
-var APP_VERSION="v230";
+var APP_VERSION="v231";
 function diagLine(){
   try{
     var p=document.createElement("div");p.style.cssText="position:absolute;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)";
@@ -551,9 +551,19 @@ var ULTPULL=0;
 function pullAll(){
   ULTPULL=Date.now();
   setTimeout(cacheNotice,1500);   /* tras aplicar lo que venga de la nube */
-  return sb.from("kv_state").select("k,v").then(function(r){
-    if(r.error||!r.data)return;
-    r.data.forEach(function(row){try{localStorage.setItem("hs:"+row.k,JSON.stringify(row.v))}catch(e){}});
+  /* PAGINADO. PostgREST corta en 1.000 filas y kv_state pasa de eso: sin
+     orden ni páginas, las claves que se reescriben a menudo (sync_status cada
+     15 min) acaban al final del heap y quedan fuera, y el móvil se queda con
+     la copia vieja sin avisar. Pasó con sync_status, congelado 4 días. */
+  var PAGE=1000;
+  function page(from){
+    return sb.from("kv_state").select("k,v").order("k").range(from,from+PAGE-1).then(function(r){
+      if(r.error||!r.data)return;
+      r.data.forEach(function(row){try{localStorage.setItem("hs:"+row.k,JSON.stringify(row.v))}catch(e){}});
+      if(r.data.length===PAGE)return page(from+PAGE);
+    });
+  }
+  return page(0).then(function(){
     LANG=S("lang",LANG);
     state.viaje=S("viajeMode",state.viaje);
   });
