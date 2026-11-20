@@ -47,3 +47,5 @@ ok("el pullover hereda el `chest` que él le puso, no el `back` del regex",(mh.c
 print("\n== Sin histórico sigue funcionando el respaldo por nombre ==");
 LOGS.data=[{day:hoy,session_id:"x",title:"T",entries:[{n:"Curl martillo",sets:3}]}];
 ok("cae al nombre",muscleSets(30).biceps>=3,JSON.stringify(muscleSets(30)));
+
+print(fails?("\n"+fails+" FALLOS"):"\nTODO OK");

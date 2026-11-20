@@ -5,12 +5,15 @@ sb={from:function(){return chain()},auth:{signOut:function(){}}}; sbUser={id:"u1
 LOGS.data=[]; METRICS.data=[];
 var LS={}; W=function(k,v){LS[k]=v}; S=function(k,d){return LS[k]===undefined?d:LS[k]};
 function dias(n){var d=new Date();d.setDate(d.getDate()-n);return iso(d)+"T09:00:00"}
+/* La carrera siempre a 30 días vista: con una fecha fija, en cuanto pasaba
+   el test de "días que faltan" se ponía rojo solo. */
+var RACE_DATE=(function(){var d=new Date();d.setDate(d.getDate()+30);return iso(d)})();
 function run(n,km,min,hr,t){return {activity_id:n,start_time:dias(n),type:"running",distance_km:km,duration_min:min,hr_avg:hr,temp_c:t,apparent_c:t}}
 
 print("\n== Sin carrera configurada la pestaña no existe ==");
 W("race",null); GACT.data=[];
 ok("no está en las pestañas",visibleTabs().indexOf("carrera")<0,visibleTabs().join(","));
-W("race",{name:"Ponle Freno",date:"2026-11-15",km:10,goal_min:60,hr_max:195});
+W("race",{name:"Ponle Freno",date:RACE_DATE,km:10,goal_min:60,hr_max:195});
 ok("con carrera sí aparece",visibleTabs().indexOf("carrera")>-1,visibleTabs().join(","));
 
 print("\n== Conversión de ritmos ==");
@@ -88,7 +91,7 @@ print("\n== Adherencia ==");
 /* fijamos un miércoles para que la semana tenga más de un día cerrado */
 var HOY0=TODAY; TODAY="2026-08-05";
 var lun=lunesDe(TODAY),plan={};plan[lun]="Series 6x1 min";plan[TODAY]="Rodaje suave 25 min";
-W("race",{name:"Ponle Freno",date:"2026-11-15",km:10,goal_min:60,hr_max:195,plan:plan});
+W("race",{name:"Ponle Freno",date:RACE_DATE,km:10,goal_min:60,hr_max:195,plan:plan});
 GACT.data=[{activity_id:9,start_time:TODAY+"T09:00:00",type:"running",distance_km:3.1,duration_min:25,hr_avg:149}];
 var ad=adherenceCard();
 ok("se pinta",/Esta semana|This week/.test(ad),"");
@@ -138,12 +141,12 @@ ok("sin una carrera de esa distancia no inventa marca",!/Tu mejor|Your best/.tes
 print("\n"+(fails?"==> "+fails+" FALLOS":"==> TODO OK"));
 
 print("\n== El racional es de cada cuenta ==");
-W("race",{name:"x",date:"2026-11-15",km:10,goal_min:55,hr_max:195,plan:{},racional:{es:"**Mi porqué propio** sin pesos",en:"my own why"}});
+W("race",{name:"x",date:RACE_DATE,km:10,goal_min:55,hr_max:195,plan:{},racional:{es:"**Mi porqué propio** sin pesos",en:"my own why"}});
 W("fold:racional",true);
 var rc=racionalCard();
 ok("con racional propio, se enseña ese",/Mi porqué propio/.test(rc),rc.slice(0,120));
 ok("y no el integrado",!/déficit|mantenimiento/.test(rc),"");
-W("race",{name:"x",date:"2026-11-15",km:10,goal_min:55,hr_max:195,plan:{}});
+W("race",{name:"x",date:RACE_DATE,km:10,goal_min:55,hr_max:195,plan:{}});
 ok("sin él, el integrado de siempre",/tres días hacen cosas distintas|three days do different/.test(racionalCard()),"");
 
 print("\n== Progresión: hoy no se come la etiqueta de adherencia ==");
@@ -159,7 +162,7 @@ planP["2026-08-16"]=diaLarga(50);
 planP["2026-08-23"]=diaLarga(55);
 planP["2026-08-30"]=diaLarga(60);
 var HOY1=TODAY;TODAY="2026-08-24";
-W("race",{name:"x",date:"2026-11-15",km:10,goal_min:55,hr_max:195,plan:planP});
+W("race",{name:"x",date:RACE_DATE,km:10,goal_min:55,hr_max:195,plan:planP});
 GACT.data=[{activity_id:501,start_time:"2026-08-23T09:00:00",type:"running",distance_km:5,duration_min:40,hr_avg:140}];
 var hp=progresionCard();
 ok("dibuja hoy y la adherencia a la vez",/>hoy</.test(hp)&&/100%/.test(hp),"");
@@ -174,7 +177,7 @@ print("\n== Progresión: tres curvas a la vez (hoy + adherencia + velocidad) =="
    velocidad abajo, digamos— no hay hueco vertical libre: "hoy" tiene que
    irse al lado en vez de solaparse con cualquiera de los dos. */
 var HOY2=TODAY;TODAY="2026-08-24";
-W("race",{name:"x",date:"2026-11-15",km:10,goal_min:55,hr_max:195,plan:planP});
+W("race",{name:"x",date:RACE_DATE,km:10,goal_min:55,hr_max:195,plan:planP});
 GACT.data=[
   {activity_id:502,start_time:"2026-08-09T09:00:00",type:"running",distance_km:5,duration_min:42,hr_avg:145},
   {activity_id:503,start_time:"2026-08-23T09:00:00",type:"running",distance_km:5,duration_min:38,hr_avg:138}
