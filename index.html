@@ -392,7 +392,7 @@ hr.rhr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
 <script>
 "use strict";
-var APP_VERSION="v231";
+var APP_VERSION="v232";
 function diagLine(){
   try{
     var p=document.createElement("div");p.style.cssText="position:absolute;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)";
@@ -3025,6 +3025,20 @@ function isCardioLog(l){
   return (l.session_id||"").indexOf("garmin-")===0||(es.length>0&&es.every(function(e){return e.m==="cardio"}));
 }
 function entryVol(e){
+  /* `weights` = per-set weights ("10,15,10,15"), written by the Garmin merge
+     when the sets differ; then `weight` is the top set and each set must use
+     its own weight, or alternating 10/15 counts as all 15. */
+  if(e.weights){
+    var wl=String(e.weights).split(",").map(function(x){return +x||0});
+    var rl=String(e.reps||"").split(/[^\d.]+/).filter(Boolean).map(Number);
+    var c=+e.sets||wl.length,v=0;
+    for(var k=0;k<c;k++){
+      var rk=rl.length?(rl[k]!=null?rl[k]:rl[rl.length-1]):0;
+      var wk=wl[k]!=null?wl[k]:wl[wl.length-1];
+      v+=rk*wk;
+    }
+    if(v>0)return v;
+  }
   var w=+e.weight||0;if(!w)return 0;
   var reps=0;
   if(e.reps){
@@ -3577,7 +3591,7 @@ function histView(){
     var det="";
     if(open){
       var trs=(l.entries||[]).map(function(e){
-        return '<tr><td style="white-space:normal;text-transform:none;font-family:inherit;font-weight:400;color:#c6cdd6">'+esc(e.n||"")+"</td><td>"+(e.sets||"—")+"</td><td>"+esc(e.reps||e.target||"—")+"</td><td>"+(e.weight!=null?e.weight:"—")+"</td></tr>";
+        return '<tr><td style="white-space:normal;text-transform:none;font-family:inherit;font-weight:400;color:#c6cdd6">'+esc(e.n||"")+"</td><td>"+(e.sets||"—")+"</td><td>"+esc(e.reps||e.target||"—")+"</td><td>"+(e.weights?esc(String(e.weights)):e.weight!=null?e.weight:"—")+"</td></tr>";
       }).join("");
       var noteHtml=l.note?'<p class="note" style="margin-top:10px;padding:8px 10px;background:var(--bg);border-radius:8px;border-left:3px solid var(--acc-dim)">📝 '+esc(l.note)+"</p>":"";
       /* Lo que vio el reloj, debajo de lo que él anotó: el valor está en

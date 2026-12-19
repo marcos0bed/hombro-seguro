@@ -534,6 +534,13 @@ volumen_ejercicio = tot * peso_kg      (solo si hay peso; si no, no aporta volum
 volumen_sesión = Σ volumen_ejercicio
 ```
 
+**Peso por serie (v232).** La fusión con Garmin (`garmintool.py concilia_log`, al pulsar
+«traer de Garmin») escribe `weights` = pesos de cada serie (`"10,15,10,15"`) cuando no son
+todos iguales, y deja `weight` = la serie más pesada (sigue siendo un número: progresión y
+máximos lo leen así). Con `weights`, `entryVol()` y el `est_volume` de la fusión suman
+`reps_i × peso_i` serie a serie; sin él, la regla de arriba. La tabla del historial
+enseña `weights` en la columna de peso cuando existe.
+
 **Sesión sin series marcadas (v209).** Si no se marcó ni una serie, `buildLog` ya no
 devuelve siempre `null`: si hay **nota escrita** monta la fila igual, con `entries:[]`,
 `total_sets:0` y `est_volume:0`. Sirve para dejar constancia de una sesión improvisada
