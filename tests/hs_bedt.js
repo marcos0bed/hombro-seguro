@@ -36,8 +36,12 @@ ok("muestra la hora de dormirse real",h.indexOf(bedFmt(bedNorm(hoy.sleep_start_h
 ok("enseña la referencia 'normal'",/bedm/.test(h)&&/normal/i.test(h),"");
 
 print("\n== Distingue las dos causas, que es el punto ==");
+/* Fixed baseline: the card compares against the user's own medians, and with the
+   live history those drift until the scenario values stop meaning what they say. */
+function baseRows(){return ROWS.map(function(x){var c=JSON.parse(JSON.stringify(x));
+  c.bed_h=23.5;c.sleep_start_h=0.1;c.sleep_lat_min=22;c.sleep_h=6.7;return c})}
 function esc2(bed,onset,lat){
-  var c=ROWS.map(function(x){return JSON.parse(JSON.stringify(x))});
+  var c=baseRows();
   var u=c[c.length-1]; u.bed_h=bed; u.sleep_start_h=onset; u.sleep_lat_min=lat;
   METRICS.data=c; return bedCard();
 }
@@ -70,7 +74,7 @@ print("\n"+(fails?"==> "+fails+" FALLOS":"==> TODO OK"));
 
 print("\n== Tardar en dormirse: solo alarma si de verdad costó sueño ==");
 function noche(bed,on,lat,sh){
-  var c=ROWS.map(function(x){return JSON.parse(JSON.stringify(x))});
+  var c=baseRows();
   var u=c[c.length-1]; u.bed_h=bed; u.sleep_start_h=on; u.sleep_lat_min=lat; u.sleep_h=sh;
   METRICS.data=c; return bedCard();
 }
