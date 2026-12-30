@@ -155,6 +155,17 @@ h1.day{font-family:var(--disp);font-weight:700;text-transform:uppercase;font-siz
 .painbtns .p0.sel{border-color:var(--ok);color:var(--ok);background:rgba(70,192,138,.12)}
 .painbtns .p1.sel{border-color:var(--warn);color:var(--warn);background:rgba(232,150,62,.12)}
 .painbtns .p2.sel{border-color:var(--bad);color:var(--bad);background:rgba(229,72,77,.12)}
+.xp{margin-top:12px}
+.xp.after{margin:-2px 0 10px;padding:0 14px 6px}
+.xpl{font-size:12px;color:var(--mut);margin-bottom:6px}
+.xpb{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.xpb button{height:38px;padding:0;border-radius:9px;border:1px solid var(--line);border-bottom-width:3px;background:var(--surface2);font-family:var(--mono);font-size:14px;color:var(--mut)}
+.xpb .b0{border-bottom-color:var(--ok)}.xpb .b1{border-bottom-color:var(--warn)}.xpb .b2{border-bottom-color:var(--bad)}
+.xpb .b0.sel{border-color:var(--ok);color:var(--ok);background:rgba(70,192,138,.16)}
+.xpb .b1.sel{border-color:var(--warn);color:var(--warn);background:rgba(232,150,62,.16)}
+.xpb .b2.sel{border-color:var(--bad);color:var(--bad);background:rgba(229,72,77,.16)}
+.xpm{font-size:12.5px;line-height:1.4;margin-top:7px}
+.xpm.b0{color:var(--ok)}.xpm.b1{color:var(--warn)}.xpm.b2{color:var(--bad)}
 .painmsg{margin-top:10px;font-size:14px;color:#c6cdd6;display:none;padding:10px 12px;border-radius:10px;background:var(--surface2)}
 .painmsg.show{display:block}
 
@@ -392,7 +403,7 @@ hr.rhr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
 <script>
 "use strict";
-var APP_VERSION="v232";
+var APP_VERSION="v233";
 function diagLine(){
   try{
     var p=document.createElement("div");p.style.cssText="position:absolute;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)";
@@ -700,7 +711,10 @@ function buildLog(sid){
     if(!tot){var rm=repsMid(T(it.reps));tot=rm>0?rm*c:0}
     total+=c;
     if(w>0&&tot>0)vol+=tot*w;
-    entries.push({n:T(it.n),m:muscleOf(sid,i,it),sets:c,reps:rp||null,target:nSets(sid,i,it)+"×"+T(it.reps),weight:w>0?w:null});
+    var en={n:T(it.n),m:muscleOf(sid,i,it),sets:c,reps:rp||null,target:nSets(sid,i,it)+"×"+T(it.reps),weight:w>0?w:null};
+    var pn=Array.isArray(it.pain)?S(painKey(sid,it),null):null;
+    if(pn!==null)en.pain=pn;
+    entries.push(en);
   });
   var nt=String(S("note:"+TODAY+":"+sid,"")).trim();
   /* Sin series marcadas pero con nota escrita se guarda igual: es el caso de
@@ -1336,6 +1350,26 @@ function nSets(sid,i,it){
   if(v==null){var old=S("nsets:"+sid+":"+i,null);if(old!=null){v=old;W(nk,old)}}
   return (v!=null&&+v>0)?+v:(it.sets||0);
 }
+/* Per-exercise pain score. Opt-in: only exercises whose routine entry carries
+   `pain:[greenMax,amberMax]` show it, so other users' routines don't change.
+   Stored by exercise id, so reordering a session doesn't move the score. */
+function painKey(sid,it){return "px:"+TODAY+":"+sid+":"+exId(it)}
+function painBand(it,v){return v<=it.pain[0]?0:(v<=it.pain[1]?1:2)}
+function painRow(sid,i,it,after){
+  if(!Array.isArray(it.pain)||it.pain.length!==2)return "";
+  var cur=S(painKey(sid,it),null),btn="";
+  for(var n=0;n<=6;n++){
+    var lab=n===6?"6+":String(n);
+    btn+='<button class="b'+painBand(it,n)+(cur===n?" sel":"")+'" data-act="xpain" data-sid="'+sid+'" data-i="'+i+'" data-v="'+n+
+      '" aria-pressed="'+(cur===n)+'" aria-label="'+T(B("Dolor ","Pain "))+lab+'">'+lab+"</button>";
+  }
+  var msg=[B("Dentro del límite. Sigue.","Within the limit. Carry on."),
+           B("No subas. La próxima, mitad de series y menos peso.","Don't progress. Next time, half the sets and less weight."),
+           B("Para este ejercicio. 48 h sin él.","Stop this exercise. 48 h without it.")];
+  var band=cur===null?null:painBand(it,cur);
+  return '<div class="xp'+(after?" after":"")+'"><div class="xpl">'+T(B("Dolor durante el ejercicio (0-10)","Pain during the exercise (0-10)"))+
+    '</div><div class="xpb">'+btn+"</div>"+(band===null?"":'<div class="xpm b'+band+'">'+T(msg[band])+"</div>")+"</div>";
+}
 function exCard(sid,i,it,pos,tot){
   /* En las sesiones de carrera el detalle ES la sesión: el calentamiento, los
      ritmos y las repeticiones. Tenerlo detrás del botón "¿Cómo?" obliga a
@@ -1368,7 +1402,7 @@ function exCard(sid,i,it,pos,tot){
       /* Correr no se hace con kilos. A Sofi, que solo tiene sesiones de
          carrera, le salía un campo de peso en el calentamiento. */
       (esRun?"":'×<input class="w-in" data-key="'+wKey(sid,it)+'" inputmode="decimal" placeholder="—" value="'+esc(String(w))+'" aria-label="Weight">'+u("kg"))+"</span></div>":"")+
-    foot+'<div class="how'+(esRun?" open":"")+'">'+esc(T(it.how)||"")+"</div></div>";
+    painRow(sid,i,it)+foot+'<div class="how'+(esRun?" open":"")+'">'+esc(T(it.how)||"")+"</div></div>";
 }
 
 var PAINMSGS={
@@ -1490,7 +1524,7 @@ function rxDoneRow(sid,i,it){
   var rp=String(S("r:"+TODAY+":"+sid+":"+i,"")).trim()||estReps(T(it.reps))||T(it.reps);
   var det=ns+"×"+rp+(w?" · "+w+" "+u("kg"):"");
   return '<button class="rxdone" data-act="rxopen" data-sid="'+sid+'" data-i="'+i+'" aria-label="'+u("rxRe")+'">'+
-    '<span class="rxv">✓</span><span class="rxt">'+esc(T(it.n))+'</span><span class="rxk">'+esc(det)+"</span></button>";
+    '<span class="rxv">✓</span><span class="rxt">'+esc(T(it.n))+'</span><span class="rxk">'+esc(det)+"</span></button>"+painRow(sid,i,it,true);
 }
 function rutinaView(){
   /* Un día puede llevar dos sesiones (campo `plus` en la semana): fuerza de
@@ -3591,7 +3625,7 @@ function histView(){
     var det="";
     if(open){
       var trs=(l.entries||[]).map(function(e){
-        return '<tr><td style="white-space:normal;text-transform:none;font-family:inherit;font-weight:400;color:#c6cdd6">'+esc(e.n||"")+"</td><td>"+(e.sets||"—")+"</td><td>"+esc(e.reps||e.target||"—")+"</td><td>"+(e.weights?esc(String(e.weights)):e.weight!=null?e.weight:"—")+"</td></tr>";
+        return '<tr><td style="white-space:normal;text-transform:none;font-family:inherit;font-weight:400;color:#c6cdd6">'+esc(e.n||"")+(e.pain!=null?" · "+T(B("dolor ","pain "))+(e.pain>=6?"6+":e.pain):"")+"</td><td>"+(e.sets||"—")+"</td><td>"+esc(e.reps||e.target||"—")+"</td><td>"+(e.weights?esc(String(e.weights)):e.weight!=null?e.weight:"—")+"</td></tr>";
       }).join("");
       var noteHtml=l.note?'<p class="note" style="margin-top:10px;padding:8px 10px;background:var(--bg);border-radius:8px;border-left:3px solid var(--acc-dim)">📝 '+esc(l.note)+"</p>":"";
       /* Lo que vio el reloj, debajo de lo que él anotó: el valor está en
@@ -5301,6 +5335,11 @@ document.addEventListener("click",function(e){
   if(act==="how"){var how=b.closest(".card").querySelector(".how");how.classList.toggle("open");return}
   if(act==="xtoggle"){var xt=document.getElementById(b.dataset.x);if(xt)xt.classList.toggle("open");return}
   if(act==="pain"){W("pain:"+TODAY,+b.dataset.v);render(true);return}
+  if(act==="xpain"){
+    var sx=getSession(b.dataset.sid),ix=sx&&sx.items&&sx.items[+b.dataset.i];if(!ix)return;
+    var kx=painKey(b.dataset.sid,ix),vx=+b.dataset.v;
+    W(kx,S(kx,null)===vx?null:vx);render(true);return;
+  }
   if(act==="clearmeal"){W(b.dataset.key,"");render(true);return}
   if(act==="wake"){
     var kw="wake:"+selDay(),nv=+b.dataset.v;
